@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Codex 交付内容与采购方式确认</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f6f4ef;
+      --paper: #ffffff;
+      --ink: #172033;
+      --muted: #526075;
+      --line: #d9dee7;
+      --navy: #14284b;
+      --q1: #1d4ed8;
+      --q1-bg: #eff6ff;
+      --q1-bd: #bfdbfe;
+      --q2: #0f766e;
+      --q2-bg: #f0fdfa;
+      --q2-bd: #99f6e4;
+      --q3: #6d28d9;
+      --q3-bg: #f5f3ff;
+      --q3-bd: #ddd6fe;
+      --q4: #b45309;
+      --q4-bg: #fffbeb;
+      --q4-bd: #fde68a;
+      --q5: #334155;
+      --q5-bg: #f8fafc;
+      --q5-bd: #cbd5e1;
+    }
+
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 1580px;
+      margin: 0 auto;
+      padding: 26px 28px 34px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 16px;
+      border-bottom: 2.5px solid var(--navy);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .title-group .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--q1);
+      margin-bottom: 6px;
+    }
+
+    .eyebrow-dots {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .eyebrow-dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .title-group h1 {
+      font-size: 27px;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.01em;
+    }
+
+    .title-group .subtitle {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #f8fafc; border-color: #94a3b8; }
+    .btn-primary {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    .btn-primary:hover { background: #1e3a6e; border-color: #1e3a6e; }
+
+    .badge-hint {
+      font-size: 12px;
+      color: var(--muted);
+      background: #ebe7de;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    /* Diagram Canvas */
+    .mindmap-shell {
+      position: relative;
+      background: var(--paper);
+      border: 1px solid #dfd9ce;
+      border-radius: 16px;
+      padding: 26px 26px 24px;
+      box-shadow: 0 6px 24px rgba(20, 40, 75, 0.06);
+      overflow-x: auto;
+    }
+
+    .mindmap-stage {
+      position: relative;
+      min-width: 1380px;
+      display: grid;
+      grid-template-columns: 225px 255px 1fr;
+      column-gap: 62px;
+      align-items: stretch;
+    }
+
+    svg#connectors {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: visible;
+    }
+
+    .col-root, .col-questions, .col-options {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Column 1: Root */
+    .col-root {
+      display: flex;
+      align-items: center;
+    }
+
+    .root-node {
+      width: 100%;
+      background: linear-gradient(145deg, #13274a 0%, #1d3c70 100%);
+      color: #fff;
+      border-radius: 14px;
+      padding: 20px 18px;
+      box-shadow: 0 10px 24px rgba(19, 39, 74, 0.22);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .root-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.16);
+      color: #dbeafe;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      letter-spacing: 0.04em;
+    }
+
+    .root-node h2 {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.35;
+      margin-bottom: 8px;
+    }
+
+    .root-node .root-desc {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.52;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.16);
+      margin-bottom: 12px;
+    }
+
+    .root-steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+    .root-steps li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .root-steps .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Rows for Q1-Q5 */
+    .branches-wrapper {
+      grid-column: 2 / 4;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .branch-row {
+      display: grid;
+      grid-template-columns: 255px 1fr;
+      column-gap: 62px;
+      align-items: center;
+    }
+
+    /* Column 2: Question Nodes */
+    .q-node {
+      border-radius: 12px;
+      padding: 13px 15px;
+      border: 1.5px solid;
+      background: #fff;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .q-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .q-num {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      color: #fff;
+      letter-spacing: 0.03em;
+    }
+
+    .q-type {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      opacity: 0.9;
+    }
+
+    .q-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .q-sub {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.42;
+    }
+
+    /* Color themes per branch */
+    .theme-q1 .q-node { border-color: var(--q1-bd); background: var(--q1-bg); }
+    .theme-q1 .q-num { background: var(--q1); }
+    .theme-q1 .q-type { color: var(--q1); }
+
+    .theme-q2 .q-node { border-color: var(--q2-bd); background: var(--q2-bg); }
+    .theme-q2 .q-num { background: var(--q2); }
+    .theme-q2 .q-type { color: var(--q2); }
+
+    .theme-q3 .q-node { border-color: var(--q3-bd); background: var(--q3-bg); }
+    .theme-q3 .q-num { background: var(--q3); }
+    .theme-q3 .q-type { color: var(--q3); }
+
+    .theme-q4 .q-node { border-color: var(--q4-bd); background: var(--q4-bg); }
+    .theme-q4 .q-num { background: var(--q4); }
+    .theme-q4 .q-type { color: var(--q4); }
+
+    .theme-q5 .q-node { border-color: var(--q5-bd); background: var(--q5-bg); }
+    .theme-q5 .q-num { background: var(--q5); }
+    .theme-q5 .q-type { color: var(--q5); }
+
+    /* Column 3: Leaf Options */
+    .leaf-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .leaf-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .opt-card {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: #ffffff;
+      border: 1.5px solid #dbe2ec;
+      border-left-width: 4px;
+      border-radius: 10px;
+      padding: 10px 13px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+    }
+
+    .opt-card:hover {
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.07);
+      border-color: #94a3b8;
+    }
+
+    .theme-q1 .opt-card { border-left-color: var(--q1); }
+    .theme-q2 .opt-card { border-left-color: var(--q2); }
+    .theme-q3 .opt-card { border-left-color: var(--q3); }
+    .theme-q4 .opt-card { border-left-color: var(--q4); }
+    .theme-q5 .opt-card { border-left-color: var(--q5); }
+
+    .opt-card.selected {
+      background: #f8fbff;
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.16);
+    }
+    .theme-q1 .opt-card.selected { border-color: var(--q1); background: #eff6ff; }
+    .theme-q2 .opt-card.selected { border-color: var(--q2); background: #f0fdfa; box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15); }
+    .theme-q3 .opt-card.selected { border-color: var(--q3); background: #f5f3ff; box-shadow: 0 0 0 2px rgba(109, 40, 217, 0.15); }
+    .theme-q4 .opt-card.selected { border-color: var(--q4); background: #fffbeb; box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.15); }
+    .theme-q5 .opt-card.selected { border-color: var(--q5); background: #f8fafc; box-shadow: 0 0 0 2px rgba(51, 65, 85, 0.15); }
+
+    .check-box {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 1.8px solid #94a3b8;
+      background: #fff;
+      flex-shrink: 0;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: transparent;
+      transition: all 0.12s ease;
+    }
+
+    .opt-card[data-mode="radio"] .check-box {
+      border-radius: 50%;
+    }
+
+    .opt-card.selected .check-box {
+      color: #fff;
+      border-color: transparent;
+    }
+    .theme-q1 .opt-card.selected .check-box { background: var(--q1); }
+    .theme-q2 .opt-card.selected .check-box { background: var(--q2); }
+    .theme-q3 .opt-card.selected .check-box { background: var(--q3); }
+    .theme-q4 .opt-card.selected .check-box { background: var(--q4); }
+    .theme-q5 .opt-card.selected .check-box { background: var(--q5); }
+
+    .opt-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .opt-top {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    .opt-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 4px;
+      line-height: 1.45;
+    }
+    .tag-rec { background: #dcfce7; color: #166534; }
+    .tag-safe { background: #dbeafe; color: #1e40af; }
+    .tag-warn { background: #fef3c7; color: #92400e; }
+    .tag-alt { background: #f1f5f9; color: #334155; }
+
+    .opt-desc {
+      font-size: 12px;
+      color: #334155;
+      line-height: 1.48;
+    }
+
+    .opt-note {
+      font-size: 11.5px;
+      color: #64748b;
+      margin-top: 3px;
+      line-height: 1.42;
+    }
+    .opt-note strong { color: #334155; font-weight: 700; }
+
+    /* Bottom guide strip */
+    .guide-bar {
+      margin-top: 20px;
+      padding: 13px 18px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #d9e2ec;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .guide-bar .formula {
+      font-size: 13px;
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .guide-bar .formula span {
+      color: var(--q1);
+    }
+    .guide-bar .sign-line {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* Interactive Summary Panel */
+    .summary-panel {
+      margin-top: 18px;
+      background: #fff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+
+    .summary-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .summary-head h3 {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .summary-text {
+      width: 100%;
+      min-height: 124px;
+      font-family: "Microsoft YaHei", monospace;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #1e293b;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      resize: vertical;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .interactive-only { display: none !important; }
+      .page { max-width: none; padding: 8px; }
+      .mindmap-shell { box-shadow: none; border-color: #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- Top Header -->
+    <div class="header">
+      <div class="title-group">
+        <div class="eyebrow">
+          <span class="eyebrow-dots">
+            <span style="background:#1d4ed8"></span>
+            <span style="background:#0f766e"></span>
+            <span style="background:#6d28d9"></span>
+            <span style="background:#b45309"></span>
+          </span>
+          AI 编程工具交付方案沟通确认
+        </div>
+        <h1>Codex 交付内容与采购方式确认</h1>
+        <div class="subtitle">请按以下五项内容逐项勾选确认，以便明确交付形态、配额方案、使用环境及实施节奏</div>
+      </div>
+
+      <div class="header-actions interactive-only">
+        <span class="badge-hint">点击下方选项即可勾选并生成确认记录</span>
+        <button class="btn" onclick="resetSelections()">清空重选</button>
+        <button class="btn" onclick="window.print()">打印 / 存为 PDF</button>
+        <button class="btn btn-primary" onclick="copySummary()" id="copyBtnTop">复制确认记录</button>
+      </div>
+    </div>
+
+    <!-- Main Mind Map -->
+    <div class="mindmap-shell">
+      <div class="mindmap-stage" id="stage">
+        <svg id="connectors"></svg>
+
+        <!-- Root Node -->
+        <div class="col-root">
+          <div class="root-node" id="rootNode">
+            <div class="root-tag">方案确认</div>
+            <h2>Codex 交付<br/>方案确认</h2>
+            <div class="root-desc">
+              为保障交付顺畅与使用稳定，现就交付形态、席位配额、使用环境、运维方式及启动节点五项内容整理可选方案，供贵方勾选确认。
+            </div>
+            <ul class="root-steps">
+              <li><span class="dot" style="background:#60a5fa"></span>一、交付形态（单选）</li>
+              <li><span class="dot" style="background:#2dd4bf"></span>二、席位与配额</li>
+              <li><span class="dot" style="background:#c4b5fd"></span>三、使用环境与安全</li>
+              <li><span class="dot" style="background:#fbbf24"></span>四、日常运维与保障</li>
+              <li><span class="dot" style="background:#94a3b8"></span>五、启动节点与配套</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 5 Branches -->
+        <div class="branches-wrapper">
+
+          <!-- Q1 -->
+          <div class="branch-row theme-q1" data-branch="q1" data-color="#1d4ed8">
+            <div class="q-node" id="q1Node">
+              <div class="q-header">
+                <span class="q-num">Q1</span>
+                <span class="q-type">单选 · 4选1</span>
+              </div>
+              <div class="q-title">交付形态选择</div>
+              <div class="q-sub">不同渠道在票据形式、网络条件、开通周期及额度计费方式上有所差异</div>
+            </div>
+
+            <div class="leaf-grid-2" id="q1Leaves">
+              <div class="opt-card" data-q="一、交付形态" data-mode="radio" data-group="q1" data-value="A. 国内企业级 API 接口额度（4个独立 Key，按月对公结算开票，后台可查明细）">
+                <div class="check-box">✓</div>
+                <div class="opt-body">
+                  <div class="opt-top">
+                    <span class="opt-title">A. 国内企业级 API 聚合 / 中转额度</span>
+                    <span class="tag tag-rec">推荐 · 流程清晰</span>
+                  </div>
+                  <div class="opt-desc">交付 4 个独立 API Key 接入 Codex CLI / IDE；国内持牌企业主体对公签约、按月结算并开具国内增值税专票，访问稳定。</div>
+                  <div class="opt-note"><strong>说明：</strong>按 Token 实际消耗计费，同等月度预算下可用总量少于包月订阅账号。</div>
+                </div>
+              </div>
+
+              <div class="opt-card" data-q="一、交付形态" data-mode="radio" data-group="q1" data-value="B. 微软 Azure OpenAI 企业接口（通过国内微软授权代理采购，企业级合规与数据保障）">
+                <div class="check-box">✓</div>
+                <div class="opt-body">
+                  <div class="opt-top">
+                    <span class="opt-title">B. 微软 Azure OpenAI 企业接口</span>
+                    <span class="tag tag-safe">企业级合规</span>
+                  </div>
+                  <div class="opt-desc">通过微软国内授权总代（LSP）对公采购并开具国内专票，具备企业级数据隐私保障与规范审计留痕。</div>
+                  <div class="opt-note"><strong>说明：</strong>企业资质开通审批约需 1–2 周；按 Token 计费；最新专属模型上线略有延迟。</div>
+                </div>
+              </div>
+
+              <div class="opt-card" data-q="一、交付形态" data-mode="radio" data-group="q1" data-value="C. 海外原生订阅账号（4个 ChatGPT Pro / Plus 独立账号直接登录使用）">
+                <div class="check-box">✓</div>
+                <div class="opt-body">
+                  <div class="opt-top">
+                    <span class="opt-title">C. 海外原生订阅账号（直接购号）</span>
+                    <span class="tag tag-warn">原生体验 · 额度较高</span>
+                  </div>
+                  <div class="opt-desc">交付 4 个 ChatGPT Pro / Plus 独立账号直接登录使用，包月订阅制下重度代码生成可用额度高于按量 API。</div>
+                  <div class="opt-note"><strong>说明：</strong>境外订阅服务无法直接开具国内增值税专票，需具备海外访问网络，且受官方风控策略影响可能出现限流或停用。</div>
+                </div>
+              </div>
+
+              <div class="opt-card" data-q="一、交付形态" data-mode="radio" data-group="q1" data-value="D. 国产编程大模型企业版替代 / 混合方案（国内直签开票、直连访问、数据不出境）">
+                <div class="check-box">✓</div>
+                <div class="opt-body">
+                  <div class="opt-top">
+                    <span class="opt-title">D. 国产编程大模型替代 / 混合方案</span>
+                    <span class="tag tag-alt">备选 · 数据不出境</span>
+                  </div>
+                  <div class="opt-desc">采用国内合规编程模型企业版，对公直签开具国内专票、国内网络直连访问、响应稳定且单价性价比较高。</div>
+                  <div class="opt-note"><strong>说明：</strong>非 OpenAI 原生 Codex，需确认一线开发团队的使用习惯与适配度。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Q2 -->
+          <div class="branch-row theme-q2" data-branch="q2" data-color="#0f766e">
+            <div class="q-node" id="q2Node">
+              <div class="q-header">
+                <span class="q-num">Q2</span>
+                <span class="q-type">逐项确认</span>
+              </div>
+              <div class="q-title">席位与配额方案</div>
+              <div class="q-sub">明确使用席位数、月度额度口径及按月续费周期</div>
+            </div>
+
+            <div class="leaf-grid-3" id="q2Leaves">
+              <div class="opt-card" data-q="二、席位数量" data-mode="check" data-value="固定 4 个独立席位（按实际使用人独立配额管理）">
+                <div class="check-box">✓</div>
+                <div class="opt-body">
+                  <div class="opt-top">
+                    <span class="opt-title">① 席位数量：4 个固定席位</span>
+                  </div>
+                  <div class="opt-desc">按 4 名使用人员分别配置独立 Key 或账号；如选用 C 方案，可同步确认是否预留 1–2 个备用席位。</div>
+                </div>
+              </div>
+
+              <div class="opt-card" data-q="二、月度额度" data-mode="check" data-value="月度定额管理（按双方确认的月度额度标准执行，按月重置，超额经确认后增补）">
+                <div class="check-box">✓</div>
+                <div class="opt-body">
+                  <div class="opt-top">
+                    <span class="opt-title">② 月度额度：定额按月重置</span>
+                    <span class="tag tag-rec">推荐</span>
+                  </div>
+                  <div class="opt-desc">按双方确认的月度额度标准执行，用满暂停、次月重置；如需追加额度可经确认后增补。</div>
+                </div>
+              </div>
+
+              <div class="opt-card" data-q="二、结算周期" data-mode="check" data-value="按月开通与滚动续费，随项目周期灵活调整">
+                <div class="check-box">✓</div>
+                <div class="opt-body">
+                  <div class="opt-top">
+                    <span class="opt-title">③ 开通周期：按月滚动续费</span>
+                    <span class="tag tag-rec">推荐</span>
+                  </div>
+                  <div class="opt-desc">随项目实施进度按月开通与续费，便于结合阶段性工作量灵活调整配额与席位。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Q3 -->
+          <div class="branch-row theme-q3" data-branch="q3" data-color="#6d28d9">
+            <div class="q-node" id="q3Node">
+              <div class="q-header">
+                <span class="q-num">Q3</span>
+                <span class="q-type">环境确认</span>
+              </div>
+              <div class="q-title">使用环境与数据安全</div>
+              <div class="q-sub">提前对齐开发工具形态、网络访问条件及代码数据合规要求</div>
+            </div>
+
+            <div class="leaf-grid-3" id="q3Leaves">
+              <div class="opt-card" data-q="三、终端形态" data-mode="check" data-value="本地电脑配置 IDE（VS Code 等）/ Codex CLI 插件接入使用">
+                <div class="check-box">✓</div>
+                <div class="opt-body">
+                  <div class="opt-top">
+                    <span class="opt-title">① 终端形态：本地 IDE / CLI</span>
+                  </div>
+                  <div class="opt-desc">在本地电脑 VS Code 或命令行终端中配置接入使用（A / B / D 接口方案与此使用方式高度适配）。</div>
+                </div>
+              </div>
+
+              <div class="opt-card" data-q="三、网络条件" data-mode="check" data-value="网络访问条件：A / D 方案国内网络直连；C 方案需合规海外访问网络，由使用方配置相应环境">
+                <div class="check-box">✓</div>
+                <div class="opt-body">
+                  <div class="opt-top">
+                    <span class="opt-title">② 网络条件：访问环境配置</span>
+                  </div>
+                  <div class="opt-desc">选择 A / D 方案可在国内网络直接访问；选择 C 方案需在合规海外网络环境下登录，由使用方配置相应条件。</div>
+                </div>
+              </div>
+
+              <div class="opt-card" data-q="三、数据安全" data-mode="check" data-value="数据合规确认：已确认项目代码接入对应外部模型的合规要求，涉密信息不上传">
+                <div class="check-box">✓</div>
+                <div class="opt-body">
+                  <div class="opt-top">
+                    <span class="opt-title">③ 数据安全：代码合规要求</span>
+                    <span class="tag tag-warn">需确认</span>
+                  </div>
+                  <div class="opt-desc">请技术负责人确认项目代码是否允许接入境外模型接口，或要求数据留在国内合规环境（对应 B / D 方案）。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Q4 -->
+          <div class="branch-row theme-q4" data-branch="q4" data-color="#b45309">
+            <div class="q-node" id="q4Node">
+              <div class="q-header">
+                <span class="q-num">Q4</span>
+                <span class="q-type">对应 Q1</span>
+              </div>
+              <div class="q-title">日常运维与保障方式</div>
+              <div class="q-sub">对应不同交付形态的运维支持内容与使用说明</div>
+            </div>
+
+            <div class="leaf-grid-2" id="q4Leaves">
+              <div class="opt-card" data-q="四、运维保障" data-mode="radio" data-group="q4" data-value="API 接口模式运维：我方负责月初额度发放、接口连通性维护及月度用量明细统计，达到上限自动停止计费">
+                <div class="check-box">✓</div>
+                <div class="opt-body">
+                  <div class="opt-top">
+                    <span class="opt-title">对应方案 A / B / D（API 接口模式）</span>
+                    <span class="tag tag-rec">账单可查</span>
+                  </div>
+                  <div class="opt-desc">我方负责月初额度发放、接口连通性维护及月度用量明细统计；单人或总量达到月度上限后自动停止计费。</div>
+                </div>
+              </div>
+
+              <div class="opt-card" data-q="四、运维保障" data-mode="radio" data-group="q4" data-value="海外原生号模式运维：账号验收交付后需遵循官方平台使用规则；如因网络变动或平台政策触发限流停用，按双方约定机制处理">
+                <div class="check-box">✓</div>
+                <div class="opt-body">
+                  <div class="opt-top">
+                    <span class="opt-title">对应方案 C（海外原生订阅模式）</span>
+                    <span class="tag tag-warn">遵循平台规则</span>
+                  </div>
+                  <div class="opt-desc">账号交付验收正常后，日常登录使用需遵循官方平台规则；如因网络变动、多人共享或平台政策触发限流/停用，按双方约定机制处理（如协商月度补充方案）。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Q5 -->
+          <div class="branch-row theme-q5" data-branch="q5" data-color="#334155">
+            <div class="q-node" id="q5Node">
+              <div class="q-header">
+                <span class="q-num">Q5</span>
+                <span class="q-type">实施与验收</span>
+              </div>
+              <div class="q-title">启动节点与配套方式</div>
+              <div class="q-sub">对齐合同启动流程、交付验收台账及配套电脑的落地方式</div>
+            </div>
+
+            <div class="leaf-grid-3" id="q5Leaves">
+              <div class="opt-card" data-q="五、启动节点" data-mode="check" data-value="主合同正式签署并明确费用口径后，按采购流程同步启动开通与交付">
+                <div class="check-box">✓</div>
+                <div class="opt-body">
+                  <div class="opt-top">
+                    <span class="opt-title">① 启动节点：合同生效后启动</span>
+                    <span class="tag tag-alt">流程节点</span>
+                  </div>
+                  <div class="opt-desc">主合同正式签署并明确费用口径后，即按公司采购流程同步启动开通与交付工作。</div>
+                </div>
+              </div>
+
+              <div class="opt-card" data-q="五、交付确认" data-mode="check" data-value="交付时双方确认《交付确认单》，载明交付形态、席位数量、月度额度及服务周期">
+                <div class="check-box">✓</div>
+                <div class="opt-body">
+                  <div class="opt-top">
+                    <span class="opt-title">② 交付台账：签署交付确认单</span>
+                  </div>
+                  <div class="opt-desc">交付时双方确认《交付确认单》，载明交付形态、席位数量、月度额度及服务周期，便于双方台账管理。</div>
+                </div>
+              </div>
+
+              <div class="opt-card" data-q="五、配套电脑" data-mode="check" data-value="配套电脑建议采用国内正规 IT 租赁服务商按项目周期租用，便于合规开票与期满退还">
+                <div class="check-box">✓</div>
+                <div class="opt-body">
+                  <div class="opt-top">
+                    <span class="opt-title">③ 配套电脑：建议按周期租赁</span>
+                    <span class="tag tag-rec">推荐方式</span>
+                  </div>
+                  <div class="opt-desc">配套终端电脑建议通过国内正规 IT 租赁服务商按项目周期租用，便于合规开票与项目期满退还。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Bottom Meeting Formula Strip -->
+      <div class="guide-bar">
+        <div class="formula">
+          确认顺序参考：<span>① 选定交付形态（Q1）</span> → <span>② 明确席位与月度配额（Q2）</span> → <span>③ 确认使用环境、运维方式及启动节点（Q3–Q5）</span>
+        </div>
+        <div class="sign-line">
+          确认人：____________ &nbsp;&nbsp; 确认日期：2026 年 ____ 月 ____ 日
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Auto-Generated Summary -->
+    <div class="summary-panel interactive-only">
+      <div class="summary-head">
+        <h3>已选方案汇总 · 自动生成《方案确认记录》（可一键复制发送确认）</h3>
+        <button class="btn btn-primary" onclick="copySummary()" id="copyBtnBottom">一键复制记录</button>
+      </div>
+      <textarea class="summary-text" id="summaryBox" readonly></textarea>
+    </div>
+  </div>
+
+  <script>
+    function drawConnectors() {
+      const stage = document.getElementById('stage');
+      const svg = document.getElementById('connectors');
+      if (!stage || !svg) return;
+
+      const stageRect = stage.getBoundingClientRect();
+      svg.setAttribute('width', stage.scrollWidth);
+      svg.setAttribute('height', stage.scrollHeight);
+      svg.innerHTML = '';
+
+      const rootEl = document.getElementById('rootNode');
+      const rootRect = rootEl.getBoundingClientRect();
+      const rx = rootRect.right - stageRect.left;
+      const ry = rootRect.top - stageRect.top + rootRect.height / 2;
+
+      const rows = document.querySelectorAll('.branch-row');
+      rows.forEach((row) => {
+        const color = row.dataset.color || '#64748b';
+        const qNode = row.querySelector('.q-node');
+        const qRect = qNode.getBoundingClientRect();
+
+        const qLeftX = qRect.left - stageRect.left;
+        const qMidY = qRect.top - stageRect.top + qRect.height / 2;
+        const qRightX = qRect.right - stageRect.left;
+
+        const dx1 = (qLeftX - rx) * 0.52;
+        const path1 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path1.setAttribute('d', `M ${rx} ${ry} C ${rx + dx1} ${ry}, ${qLeftX - dx1} ${qMidY}, ${qLeftX} ${qMidY}`);
+        path1.setAttribute('fill', 'none');
+        path1.setAttribute('stroke', color);
+        path1.setAttribute('stroke-width', '2.5');
+        path1.setAttribute('stroke-opacity', '0.78');
+        svg.appendChild(path1);
+
+        addDot(svg, qLeftX, qMidY, color, 3.8);
+
+        const leaves = row.querySelectorAll('.opt-card');
+        const leftMostX = Math.min(...Array.from(leaves).map(l => l.getBoundingClientRect().left - stageRect.left));
+        const leftColCards = Array.from(leaves).filter(l => Math.abs((l.getBoundingClientRect().left - stageRect.left) - leftMostX) < 12);
+
+        addDot(svg, qRightX, qMidY, color, 3.5);
+
+        leftColCards.forEach((card) => {
+          const cRect = card.getBoundingClientRect();
+          const cx = cRect.left - stageRect.left;
+          const cy = cRect.top - stageRect.top + cRect.height / 2;
+          const dx2 = (cx - qRightX) * 0.5;
+
+          const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          p.setAttribute('d', `M ${qRightX} ${qMidY} C ${qRightX + dx2} ${qMidY}, ${cx - dx2} ${cy}, ${cx} ${cy}`);
+          p.setAttribute('fill', 'none');
+          p.setAttribute('stroke', color);
+          p.setAttribute('stroke-width', '2');
+          p.setAttribute('stroke-opacity', '0.6');
+          svg.appendChild(p);
+
+          addDot(svg, cx, cy, color, 3.2);
+        });
+      });
+
+      addDot(svg, rx, ry, '#14284b', 4.5);
+    }
+
+    function addDot(svg, x, y, fill, r) {
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', x);
+      c.setAttribute('cy', y);
+      c.setAttribute('r', r);
+      c.setAttribute('fill', fill);
+      svg.appendChild(c);
+    }
+
+    const cards = document.querySelectorAll('.opt-card');
+    cards.forEach((card) => {
+      card.addEventListener('click', () => {
+        const mode = card.dataset.mode;
+        if (mode === 'radio') {
+          const group = card.dataset.group;
+          document.querySelectorAll(`.opt-card[data-group="${group}"]`).forEach((el) => {
+            if (el !== card) el.classList.remove('selected');
+          });
+          card.classList.toggle('selected');
+        } else {
+          card.classList.toggle('selected');
+        }
+        updateSummary();
+      });
+    });
+
+    function updateSummary() {
+      const box = document.getElementById('summaryBox');
+      if (!box) return;
+
+      const selected = Array.from(document.querySelectorAll('.opt-card.selected'));
+      if (selected.length === 0) {
+        box.value = '【Codex 交付方案确认记录】\n（请在上方点击勾选确认的选项，此处将自动汇总为标准确认记录。）';
+        return;
+      }
+
+      const lines = [
+        '【Codex 交付方案确认记录】',
+        '经双方沟通，本次 Codex 交付方案确认口径如下：',
+        ''
+      ];
+      selected.forEach((el, idx) => {
+        lines.push(`${idx + 1}. ${el.dataset.q}：${el.dataset.value}`);
+      });
+      lines.push('');
+      lines.push('以上内容供双方确认留存，主合同签署生效后即按上述方案推进开通与交付。');
+      box.value = lines.join('\n');
+    }
+
+    function resetSelections() {
+      document.querySelectorAll('.opt-card.selected').forEach((el) => el.classList.remove('selected'));
+      updateSummary();
+    }
+
+    function copySummary() {
+      const box = document.getElementById('summaryBox');
+      if (!box) return;
+      navigator.clipboard.writeText(box.value).then(() => {
+        ['copyBtnTop', 'copyBtnBottom'].forEach((id) => {
+          const btn = document.getElementById(id);
+          if (btn) {
+            const old = btn.textContent;
+            btn.textContent = '已复制到剪贴板 ✓';
+            setTimeout(() => (btn.textContent = old), 1800);
+          }
+        });
+      });
+    }
+
+    window.addEventListener('load', () => {
+      drawConnectors();
+      updateSummary();
+    });
+    window.addEventListener('resize', drawConnectors);
+    setTimeout(drawConnectors, 120);
+  </script>
+</body>
+</html>
